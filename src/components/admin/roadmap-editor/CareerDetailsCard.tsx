@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Controller, type Control, type FieldError as RhfFieldError, type FieldErrors, type UseFormRegister } from "react-hook-form";
 import EditorCard from "@/components/admin/course-editor/EditorCard";
+import InterviewQuestionsField from "@/components/admin/roadmap-editor/InterviewQuestionsField";
 import { FieldError } from "@/components/common/FormFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -252,6 +253,17 @@ const CareerDetailsCard = ({ control, register, errors }: CareerProps) => {
             </div>
           );
         }}
+      />
+      <Controller
+        control={control}
+        name="career.interview"
+        render={({ field }) => (
+          <InterviewQuestionsField
+            value={field.value}
+            onChange={field.onChange}
+            errors={e?.interview as Parameters<typeof InterviewQuestionsField>[0]["errors"]}
+          />
+        )}
       />
     </EditorCard>
   );

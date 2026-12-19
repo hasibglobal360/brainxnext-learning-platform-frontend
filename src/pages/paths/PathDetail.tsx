@@ -6,6 +6,7 @@ import HeroBand from "@/components/common/HeroBand";
 import Icon from "@/components/common/Icon";
 import { LoadingState, QueryStatus } from "@/components/common/QueryStatus";
 import CareerCard from "@/components/roadmap/CareerCard";
+import GoalCard from "@/components/roadmap/GoalCard";
 import NodeDrawer from "@/components/roadmap/NodeDrawer";
 import RoadmapLegend from "@/components/roadmap/RoadmapLegend";
 import RoadmapList from "@/components/roadmap/RoadmapList";
@@ -108,11 +109,10 @@ const PathView = ({ path }: { path: LearningPath }) => {
             All roadmaps
           </Link>
         </div>
-        {hasCareerInfo(path.career) && (
-          <div className="mx-auto mb-10 max-w-310">
-            <CareerCard career={path.career} />
-          </div>
-        )}
+        <div className="mx-auto mb-10 flex max-w-310 flex-col gap-5">
+          {hasCareerInfo(path.career) && <CareerCard career={path.career} />}
+          <GoalCard path={path} />
+        </div>
         <div className="mx-auto grid max-w-310 grid-cols-1 items-start gap-8 min-[1001px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

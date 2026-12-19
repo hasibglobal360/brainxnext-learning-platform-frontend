@@ -26,7 +26,17 @@ export const SALARY_LEVELS = [
   ["senior", "Senior"],
 ] as const;
 
-export const CAREER_LIMITS = { traits: 3, dayToDay: 600, salarySource: 160, months: 120, salary: 10_000_000 } as const;
+export const CAREER_LIMITS = {
+  traits: 3,
+  dayToDay: 600,
+  salarySource: 160,
+  months: 120,
+  salary: 10_000_000,
+  questions: 15,
+  question: 200,
+  points: 5,
+  point: 160,
+} as const;
 
 /* ---------------- the quiz ---------------- */
 
@@ -144,3 +154,11 @@ export const CAREER_QUIZ: readonly QuizQuestion[] = [
     ],
   },
 ];
+
+/** The quiz's hours-a-week choices, reused for the goal's pace (F-015). */
+export const HOURS_OPTIONS = CAREER_QUIZ.flatMap((q) => (q.kind === "hours" ? q.options : []));
+
+/** Hours a topic counts for when no whole course is linked (F-015); shown as an estimate. */
+export const ESTIMATED_TOPIC_HOURS = 2;
+/** Hours per sub-topic still to do, for a topic without a whole course. */
+export const ESTIMATED_SUBTOPIC_HOURS = 1;

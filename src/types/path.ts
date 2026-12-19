@@ -84,6 +84,16 @@ export interface CareerProfile {
   salarySource: string;
   /** up to 3; a roadmap without traits is never suggested by the quiz */
   traits: CareerTrait[];
+  /** practice questions for this job (F-015), in order */
+  interview: InterviewQuestion[];
+}
+
+/** One interview practice question and what a good answer covers (F-015). */
+export interface InterviewQuestion {
+  id: string;
+  question: string;
+  /** 1–5 key points a good answer mentions */
+  points: string[];
 }
 
 /** GET|PUT /me/paths/:id/progress — nodes the learner marked complete */

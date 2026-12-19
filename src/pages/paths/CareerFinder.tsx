@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import HeroBand from "@/components/common/HeroBand";
 import Icon from "@/components/common/Icon";
@@ -10,6 +10,7 @@ import { CAREER_QUIZ } from "@/constants/career";
 import usePageTitle from "@/hooks/usePageTitle";
 import { formatAnswers, hoursPerWeek, matchCareers, parseAnswers } from "@/lib/careerMatch";
 import { usePaths } from "@/queries/paths";
+import { useCareerStore } from "@/stores/careerStore";
 import type { LearningPath } from "@/types/path";
 
 const Intro = ({ onStart }: { onStart: () => void }) => (
@@ -88,6 +89,15 @@ const CareerFinderView = ({ paths }: { paths: LearningPath[] }) => {
   const [started, setStarted] = useState(answers.length > 0);
   const step = answers.length;
   const question = CAREER_QUIZ[step];
+  const finished = step === CAREER_QUIZ.length ? formatAnswers(answers) : null;
+  const saveQuiz = useCareerStore((s) => s.saveQuiz);
+
+  // a finished quiz is remembered, with its hours a week as the plan's pace (F-015)
+  useEffect(() => {
+    if (finished === null) return;
+    const done = parseAnswers(finished);
+    saveQuiz(done, hoursPerWeek(done));
+  }, [finished, saveQuiz]);
 
   const setAnswers = (next: number[], replace = false) => setParams(next.length ? { a: formatAnswers(next) } : {}, { replace });
   const retake = () => {

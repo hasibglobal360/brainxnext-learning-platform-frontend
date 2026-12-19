@@ -21,6 +21,14 @@ const range = (max: number) =>
 
 const noRepeats = <T>(list: readonly T[]) => new Set(list).size === list.length;
 
+const interviewQuestionSchema = z.object({
+  id: z.string().min(1).max(80),
+  question: z.string().trim().max(CAREER_LIMITS.question, "Keep the question under 200 characters"),
+  points: z
+    .array(z.string().trim().max(CAREER_LIMITS.point, "Keep each point under 160 characters"))
+    .max(CAREER_LIMITS.points, `Up to ${CAREER_LIMITS.points} key points`),
+});
+
 export const careerSchema = z.object({
   dayToDay: z.string().trim().max(CAREER_LIMITS.dayToDay, "Keep this under 600 characters"),
   demand: z.enum(CAREER_DEMANDS).nullable(),
@@ -36,6 +44,11 @@ export const careerSchema = z.object({
     .array(z.enum(CAREER_TRAITS))
     .max(CAREER_LIMITS.traits, `Pick up to ${CAREER_LIMITS.traits} traits`)
     .refine(noRepeats, "Each trait once"),
+  /** F-015 */
+  interview: z
+    .array(interviewQuestionSchema)
+    .max(CAREER_LIMITS.questions, `Up to ${CAREER_LIMITS.questions} questions`)
+    .refine((qs) => noRepeats(qs.map((q) => q.id)), "Two questions share an id"),
 });
 
 export type CareerValues = z.infer<typeof careerSchema>;
@@ -48,13 +61,21 @@ export const emptyCareer = (): CareerValues => ({
   salary: { fresher: null, mid: null, senior: null },
   salarySource: "",
   traits: [],
+  interview: [],
 });
 
 const hasSalary = (c: CareerValues) => !!(c.salary.fresher ?? c.salary.mid ?? c.salary.senior);
 
 /** Nothing filled in: stored as null, so the roadmap page shows no career card. */
 export const isBlankCareer = (c: CareerValues) =>
-  !c.dayToDay && !c.demand && !c.workModes.length && !c.jobReadyMonths && !hasSalary(c) && !c.salarySource && !c.traits.length;
+  !c.dayToDay &&
+  !c.demand &&
+  !c.workModes.length &&
+  !c.jobReadyMonths &&
+  !hasSalary(c) &&
+  !c.salarySource &&
+  !c.traits.length &&
+  !c.interview.length;
 
 /** The roadmap's own fields (the form in the editor). */
 export const roadmapDetailsSchema = z.object({
@@ -163,6 +184,12 @@ export const roadmapPublishSchema = graphShape.superRefine((v, ctx) => {
   // salary figures are only shown with where they come from
   if (v.career && hasSalary(v.career) && !v.career.salarySource)
     ctx.addIssue({ code: "custom", message: "Add where the salary figures come from", path: ["career", "salarySource"] });
+  // every practice question needs its text and at least one key point
+  v.career?.interview.forEach((q, i) => {
+    const at = ["career", "interview", i];
+    if (!q.question) ctx.addIssue({ code: "custom", message: "Write the question", path: [...at, "question"] });
+    if (!q.points.some(Boolean)) ctx.addIssue({ code: "custom", message: "Add at least one key point", path: [...at, "points"] });
+  });
   v.nodes.forEach((n, i) => {
     if (!n.title) ctx.addIssue({ code: "custom", message: "Give this topic a title", path: ["nodes", i, "title"] });
     n.subtopics.forEach((s, j) => {

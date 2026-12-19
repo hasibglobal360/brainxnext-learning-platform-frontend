@@ -159,7 +159,12 @@ const RoadmapEditor = ({ initial }: { initial?: AdminPathDetail }) => {
     setTopicErrors({});
     setGraphError(null);
     const details = getValues();
-    const values = { ...details, outcomes: details.outcomes.map((o) => o.trim()).filter(Boolean), ...api.graph };
+    // blank lines in the multi-line fields are dropped
+    const career = details.career && {
+      ...details.career,
+      interview: details.career.interview.map((q) => ({ ...q, points: q.points.map((p) => p.trim()).filter(Boolean) })),
+    };
+    const values = { ...details, career, outcomes: details.outcomes.map((o) => o.trim()).filter(Boolean), ...api.graph };
     const result = (as === "published" ? roadmapPublishSchema : roadmapDraftSchema).safeParse(values);
     if (result.success) return result.data;
     showIssues(result.error.issues, values.nodes);

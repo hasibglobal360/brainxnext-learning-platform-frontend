@@ -127,4 +127,39 @@ describe("<AdminRoadmapEditor /> (F-012)", () => {
         salarySource: "Team survey 2026",
       });
   }, 20_000);
+
+  it("manages interview questions: add, check, reorder, delete (F-015)", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AdminRoadmapEditor />, { route: "/admin/roadmaps/data-analyst/edit", path: "/admin/roadmaps/:pathId/edit" });
+    expect(await screen.findByLabelText("Question 1")).toHaveValue("What is the difference between WHERE and HAVING?");
+    expect(screen.getByText("(6/15)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add question" }));
+    await waitFor(() => expect(screen.getByLabelText("Question 7")).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Write the question")).toBeInTheDocument();
+    expect(screen.getByText("Add at least one key point")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Question 7"), "Why do analysts use SQL?");
+    await user.type(
+      screen.getByLabelText(/Key points of a good answer/, { selector: "#interview-p-6" }),
+      "Data lives in databases{Enter}{Enter}It scales"
+    );
+    await user.click(screen.getByRole("button", { name: "Move question 7 up" }));
+    await user.click(screen.getByRole("button", { name: "Delete question 1" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await expect
+      .poll(async () => (await adminService.path("data-analyst")).draft.career?.interview.map((q) => q.question))
+      .toEqual([
+        "How do you handle missing values in a dataset?",
+        "Sales dropped 20% last week. How would you investigate?",
+        "When would you use a bar chart instead of a line chart?",
+        "Explain an A/B test to someone who isn't technical.",
+        "Why do analysts use SQL?",
+        "What is the difference between a LEFT JOIN and an INNER JOIN?",
+      ]);
+    // blank lines between key points are dropped
+    expect((await adminService.path("data-analyst")).draft.career?.interview[4]?.points).toEqual(["Data lives in databases", "It scales"]);
+  }, 20_000);
 });

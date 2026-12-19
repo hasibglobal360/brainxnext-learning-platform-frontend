@@ -26,6 +26,9 @@ const ROUTES: [path: string, heading: RegExp, account: Account][] = [
   ["/paths", /Career roadmaps/, null],
   ["/paths/find", /Find your roadmap/, null],
   ["/paths/find?a=1.1.0.0.0.0.1.1", /Find your roadmap/, null],
+  ["/paths/backend-developer/plan", /Backend Developer/, null],
+  ["/paths/backend-developer/interview", /Backend Developer/, null],
+  ["/paths/backend-developer/plan", /Backend Developer/, STUDENT],
   ["/paths/backend-developer", /Backend Developer/, null],
   ["/paths/backend-developer?node=backend-developer.fund", /Programming fundamentals/, null],
   // guests can watch free preview lessons

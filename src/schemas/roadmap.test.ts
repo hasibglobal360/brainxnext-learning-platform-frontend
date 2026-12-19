@@ -120,3 +120,29 @@ describe("career information (F-014)", () => {
     );
   });
 });
+
+describe("interview questions (F-015)", () => {
+  const withQuestions = (interview: object[]) =>
+    values([{ id: "a", title: "a", summary: "", courseId: null, lessonId: null, x: 0, y: 0 }], [], {
+      career: { ...emptyCareer(), interview },
+    });
+
+  it("drafts may hold unfinished questions; publishing needs the text and a key point", () => {
+    const unfinished = withQuestions([{ id: "q1", question: "", points: [] }]);
+    expect(roadmapDraftSchema.safeParse(unfinished).success).toBe(true);
+    expect(paths(roadmapPublishSchema.safeParse(unfinished))).toEqual([
+      ["career", "interview", 0, "question"],
+      ["career", "interview", 0, "points"],
+    ]);
+    expect(roadmapPublishSchema.safeParse(withQuestions([{ id: "q1", question: "Why SQL?", points: ["Data lives there"] }])).success).toBe(
+      true
+    );
+  });
+
+  it("limits questions and points, and needs unique ids", () => {
+    const q = (id: string, points = ["x"]) => ({ id, question: "Q", points });
+    expect(roadmapDraftSchema.safeParse(withQuestions(Array.from({ length: 16 }, (_, i) => q(`q${i}`)))).success).toBe(false);
+    expect(roadmapDraftSchema.safeParse(withQuestions([q("q1", ["1", "2", "3", "4", "5", "6"])])).success).toBe(false);
+    expect(roadmapDraftSchema.safeParse(withQuestions([q("q1"), q("q1")])).success).toBe(false);
+  });
+});
