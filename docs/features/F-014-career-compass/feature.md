@@ -75,7 +75,7 @@ Provisional changes are listed in the implementation plan. The existing mock roa
 
 ## Open questions
 
-- **Salary figures.** Who provides real Bangladesh salary ranges, and from which source? Until someone does, the seeded roadmaps ship with **no salary**, and that row stays hidden.
+- **Salary figures.** Who provides real Bangladesh salary ranges, and from which source? Since 2026-12-19 the seeded roadmaps carry **sample** salaries, and their source says "Sample figures for the demo, not real market data". Replace them with real figures before launch.
 - **Demand and job-ready months.** These seeded values are editorial estimates. Someone should confirm them.
 - **Helpline.** Should the result page link to an emotional-support helpline in Bangladesh, such as Kaan Pete Roi? If yes, we need verified contact details from the team. Until then it links only to `/support`.
 - The backend shape for `career`, and whether the quiz should later move to the server so it can be edited without a deploy.

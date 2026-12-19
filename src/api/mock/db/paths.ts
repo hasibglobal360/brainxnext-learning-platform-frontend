@@ -456,9 +456,12 @@ const SEED_INTERVIEWS: Record<string, InterviewQuestion[]> = {
   ]),
 };
 
+/** Seeded salaries are made-up demo numbers, and the source says so; admins replace them with real figures. */
+const SAMPLE_SALARY_SOURCE = "Sample figures for the demo, not real market data";
+
 /**
  * Career information of the seeded roadmaps (F-014). Demand and months to job-ready are editorial
- * estimates to be confirmed; salary is left empty until real figures and their source are provided.
+ * estimates to be confirmed; salaries are sample figures (labelled as such) until real ones are provided.
  */
 const SEED_CAREERS: Record<string, Omit<CareerProfile, "interview">> = {
   "backend-developer": {
@@ -467,8 +470,12 @@ const SEED_CAREERS: Record<string, Omit<CareerProfile, "interview">> = {
     demand: "high",
     workModes: ["office", "remote", "freelance"],
     jobReadyMonths: { min: 8, max: 12 },
-    salary: { fresher: null, mid: null, senior: null },
-    salarySource: "",
+    salary: {
+      fresher: { min: 25_000, max: 40_000 },
+      mid: { min: 60_000, max: 120_000 },
+      senior: { min: 150_000, max: 300_000 },
+    },
+    salarySource: SAMPLE_SALARY_SOURCE,
     traits: ["logic", "build"],
   },
   "data-analyst": {
@@ -477,8 +484,12 @@ const SEED_CAREERS: Record<string, Omit<CareerProfile, "interview">> = {
     demand: "growing",
     workModes: ["office", "remote"],
     jobReadyMonths: { min: 6, max: 9 },
-    salary: { fresher: null, mid: null, senior: null },
-    salarySource: "",
+    salary: {
+      fresher: { min: 25_000, max: 35_000 },
+      mid: { min: 50_000, max: 90_000 },
+      senior: { min: 120_000, max: 200_000 },
+    },
+    salarySource: SAMPLE_SALARY_SOURCE,
     traits: ["data", "people"],
   },
   "ai-engineer": {
@@ -487,8 +498,12 @@ const SEED_CAREERS: Record<string, Omit<CareerProfile, "interview">> = {
     demand: "growing",
     workModes: ["office", "remote"],
     jobReadyMonths: { min: 10, max: 15 },
-    salary: { fresher: null, mid: null, senior: null },
-    salarySource: "",
+    salary: {
+      fresher: { min: 35_000, max: 60_000 },
+      mid: { min: 80_000, max: 150_000 },
+      senior: { min: 200_000, max: 350_000 },
+    },
+    salarySource: SAMPLE_SALARY_SOURCE,
     traits: ["research", "data", "build"],
   },
   "product-designer": {
@@ -497,8 +512,12 @@ const SEED_CAREERS: Record<string, Omit<CareerProfile, "interview">> = {
     demand: "steady",
     workModes: ["office", "remote", "freelance"],
     jobReadyMonths: { min: 6, max: 10 },
-    salary: { fresher: null, mid: null, senior: null },
-    salarySource: "",
+    salary: {
+      fresher: { min: 25_000, max: 40_000 },
+      mid: { min: 50_000, max: 100_000 },
+      senior: { min: 120_000, max: 250_000 },
+    },
+    salarySource: SAMPLE_SALARY_SOURCE,
     traits: ["visual", "people"],
   },
 };
@@ -509,7 +528,8 @@ export const SEED_PATHS = (): LearningPath[] =>
     return { ...p, career: career ? { ...career, interview: SEED_INTERVIEWS[p.id] ?? [] } : null };
   });
 
-export const roadmaps = createCollection<LearningPath>("bxn-mock-paths", SEED_PATHS);
+/** v2 (F-015): the seeds gained career info, interview questions and sample salaries; older demo edits start over. */
+export const roadmaps = createCollection<LearningPath>("bxn-mock-paths-v2", SEED_PATHS);
 
 /** A node as older versions stored it: no `subtopics`, or sub-topics as their own nodes (`kind: "subtopic"`). */
 type StoredNode = Omit<RoadmapNode, "subtopics"> & {
@@ -518,8 +538,15 @@ type StoredNode = Omit<RoadmapNode, "subtopics"> & {
   parentId?: string | null;
 };
 
-const normalizeCareer = (c: (Omit<CareerProfile, "interview"> & { interview?: InterviewQuestion[] }) | null | undefined) =>
-  c ? { ...c, interview: c.interview ?? [] } : null;
+/**
+ * Career info of a stored roadmap. Stored before F-014 (no `career` key): a seeded roadmap gets its seed;
+ * stored before F-015 (no `interview`): a seeded roadmap gets its seeded questions. An explicit null stays null.
+ */
+const normalizeCareer = (id: string, c: (Omit<CareerProfile, "interview"> & { interview?: InterviewQuestion[] }) | null | undefined) => {
+  const seed = SEED_PATHS().find((p) => p.id === id)?.career ?? null;
+  if (c === undefined) return seed;
+  return c ? { ...c, interview: c.interview ?? seed?.interview ?? [] } : null;
+};
 
 /** Bring stored roadmaps to the current shape: old sub-topic nodes fold into their topic's list, top to bottom. */
 const normalize = (p: LearningPath): LearningPath => {
@@ -528,7 +555,7 @@ const normalize = (p: LearningPath): LearningPath => {
   return {
     ...p,
     // stored before F-014 (no career) or F-015 (no interview questions)
-    career: normalizeCareer((p as Partial<LearningPath>).career),
+    career: normalizeCareer(p.id, (p as Partial<LearningPath>).career),
     nodes: stored
       .filter((n) => n.kind !== "subtopic")
       .map(({ kind: _kind, parentId: _parentId, subtopics, ...n }) => ({

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import HeroBand from "@/components/common/HeroBand";
 import Icon from "@/components/common/Icon";
@@ -89,15 +89,7 @@ const CareerFinderView = ({ paths }: { paths: LearningPath[] }) => {
   const [started, setStarted] = useState(answers.length > 0);
   const step = answers.length;
   const question = CAREER_QUIZ[step];
-  const finished = step === CAREER_QUIZ.length ? formatAnswers(answers) : null;
   const saveQuiz = useCareerStore((s) => s.saveQuiz);
-
-  // a finished quiz is remembered, with its hours a week as the plan's pace (F-015)
-  useEffect(() => {
-    if (finished === null) return;
-    const done = parseAnswers(finished);
-    saveQuiz(done, hoursPerWeek(done));
-  }, [finished, saveQuiz]);
 
   const setAnswers = (next: number[], replace = false) => setParams(next.length ? { a: formatAnswers(next) } : {}, { replace });
   const retake = () => {
@@ -113,7 +105,13 @@ const CareerFinderView = ({ paths }: { paths: LearningPath[] }) => {
       question={question}
       index={step}
       total={CAREER_QUIZ.length}
-      onAnswer={(option) => setAnswers([...answers, option])}
+      onAnswer={(option) => {
+        const next = [...answers, option];
+        // a quiz finished here is remembered, with its hours as the plan's pace (F-015). Opening a result link
+        // (shared, or "See my quiz results") changes nothing.
+        if (next.length === CAREER_QUIZ.length) saveQuiz(next, hoursPerWeek(next));
+        setAnswers(next);
+      }}
       onBack={() => setAnswers(answers.slice(0, -1), true)}
     />
   );

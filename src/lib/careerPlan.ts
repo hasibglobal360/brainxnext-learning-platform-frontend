@@ -1,6 +1,6 @@
 import { ESTIMATED_SUBTOPIC_HOURS, ESTIMATED_TOPIC_HOURS } from "@/constants/career";
 import type { LearningPath, RoadmapEdge, RoadmapNode } from "@/types/path";
-import { childrenOf, isSubtopicDone, orderedNodes, parentsOf, type LearnerFacts, type NodeState } from "./roadmap";
+import { childrenOf, isNodeDone, isSubtopicDone, orderedNodes, parentsOf, type LearnerFacts, type NodeState } from "./roadmap";
 
 /*
  * Career Compass phase 2 (F-015): skill check, skill gap and the weekly plan. Pure functions.
@@ -62,14 +62,14 @@ export const skillCheckChanges = (
   return [...changes, ...removals];
 };
 
-/** Topics completed by finishing their course or lesson (not by a mark), so the skill check can't untick them. */
-export const learnedTopics = (nodes: readonly RoadmapNode[], states: ReadonlyMap<string, NodeState>, facts: LearnerFacts) =>
-  new Set(
-    nodes
-      .filter((n) => states.get(n.id) === "completed")
-      .filter((n) => !facts.marked.has(n.id) && !(n.subtopics.length > 0 && n.subtopics.every((s) => facts.marked.has(s.id))))
-      .map((n) => n.id)
-  );
+/**
+ * Topics that are complete through learning alone (a finished course or lesson, or every sub-topic finished),
+ * whatever the learner marked: unticking them in the skill check could never make them incomplete.
+ */
+export const learnedTopics = (nodes: readonly RoadmapNode[], facts: LearnerFacts) => {
+  const withoutMarks: LearnerFacts = { ...facts, marked: new Set() };
+  return new Set(nodes.filter((n) => isNodeDone(n, withoutMarks)).map((n) => n.id));
+};
 
 /* ---------------- skill gap and weekly plan ---------------- */
 

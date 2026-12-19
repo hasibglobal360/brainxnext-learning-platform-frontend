@@ -53,5 +53,14 @@ describe("Next AI career replies (F-015)", () => {
     const urgent = answer("I want to kill myself");
     expect(urgent.text).toContain("999");
     expect(urgent.courses).toBeUndefined();
+    // a greeting first doesn't hide it
+    expect(answer("hi, I want to kill myself").text).toContain("999");
+    expect(answer("hey I feel so depressed").text).toContain("not a counsellor");
+  });
+
+  it("leaves lesson help and course questions alone", () => {
+    expect(answer("I'm confused about this lesson", { courseId: "java-generics", lessonId: "1-1" }).text).toContain("You're on");
+    expect(answer("What should I learn to become a React developer?").courses?.length).toBeGreaterThan(0);
+    expect(answer("Will this course help me get a job?").links?.map((l) => l.to)).not.toContain("/paths/find");
   });
 });

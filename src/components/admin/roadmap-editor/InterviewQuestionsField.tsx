@@ -9,8 +9,12 @@ import type { InterviewQuestion } from "@/types/path";
 
 interface QuestionErrors {
   question?: { message?: string };
-  points?: { message?: string };
+  /** the list's own message, or one per point (e.g. a point that is too long) */
+  points?: { message?: string } | ({ message?: string } | undefined)[];
 }
+
+/** The list's message, else the first point's. */
+const pointsMessage = (e: QuestionErrors["points"]) => (Array.isArray(e) ? e.find((p) => p?.message)?.message : e?.message);
 
 interface InterviewQuestionsFieldProps {
   value: InterviewQuestion[];
@@ -117,7 +121,7 @@ const InterviewQuestionsField = ({ value, onChange, errors }: InterviewQuestions
                   aria-invalid={!!e?.points || undefined}
                   onChange={(ev) => edit(i, { points: ev.target.value.split("\n") })}
                 />
-                <FieldError message={e?.points?.message} />
+                <FieldError message={pointsMessage(e?.points)} />
               </div>
             </li>
           );

@@ -73,8 +73,11 @@ describe("skill check (F-015)", () => {
 
   it("never unticks what was finished by learning", () => {
     const { facts, states } = stateOf(["a"], [{ courseId: "course-c", pct: 100, completedAt: "2026-12-01" }]);
-    expect(learnedTopics(PATH.nodes, states, facts)).toEqual(new Set(["c"]));
+    expect(learnedTopics(PATH.nodes, facts)).toEqual(new Set(["c"]));
     expect(skillCheckChanges(PATH, new Set(), states, facts)).toEqual([{ nodeId: "a", completed: false }]);
+    // marked as well as learned: still fixed, since removing the mark wouldn't undo it
+    const both = stateOf(["a", "c"], [{ courseId: "course-c", pct: 100, completedAt: "2026-12-01" }]);
+    expect(learnedTopics(PATH.nodes, both.facts)).toEqual(new Set(["c"]));
   });
 });
 

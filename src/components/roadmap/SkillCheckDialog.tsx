@@ -20,9 +20,15 @@ interface SkillCheckProps {
 }
 
 /** The checklist itself; mounted fresh on every open, so it starts from the current progress. */
-const SkillCheckBody = ({ path, states, facts, onDone }: Omit<SkillCheckProps, "open" | "onOpenChange"> & { onDone: () => void }) => {
+const SkillCheckBody = ({
+  path,
+  states,
+  facts,
+  onDone,
+  onBusy,
+}: Omit<SkillCheckProps, "open" | "onOpenChange"> & { onDone: () => void; onBusy: (busy: boolean) => void }) => {
   const save = useSetNodeComplete(path.id);
-  const learned = learnedTopics(path.nodes, states, facts);
+  const learned = learnedTopics(path.nodes, facts);
   const [known, setKnown] = useState(() => new Set(path.nodes.filter((n) => states.get(n.id) === "completed").map((n) => n.id)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -45,6 +51,7 @@ const SkillCheckBody = ({ path, states, facts, onDone }: Omit<SkillCheckProps, "
 
   const submit = async () => {
     setSaving(true);
+    onBusy(true);
     setError(null);
     try {
       // one at a time, prerequisites first, so each save passes the lock check
@@ -55,6 +62,7 @@ const SkillCheckBody = ({ path, states, facts, onDone }: Omit<SkillCheckProps, "
       setError(e);
     } finally {
       setSaving(false);
+      onBusy(false);
     }
   };
 
@@ -118,10 +126,16 @@ const SkillCheckBody = ({ path, states, facts, onDone }: Omit<SkillCheckProps, "
 };
 
 /** "I already know this" for experienced learners (F-015): mark known topics as done through the progress endpoint. */
-const SkillCheckDialog = ({ open, onOpenChange, ...props }: SkillCheckProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-130">{open && <SkillCheckBody {...props} onDone={() => onOpenChange(false)} />}</DialogContent>
-  </Dialog>
-);
+const SkillCheckDialog = ({ open, onOpenChange, ...props }: SkillCheckProps) => {
+  // while saving, the dialog can't be closed (Escape, outside click), so a failure part-way is always shown
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+      <DialogContent className="max-w-130" showCloseButton={!busy}>
+        {open && <SkillCheckBody {...props} onBusy={setBusy} onDone={() => onOpenChange(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+};
 
 export default SkillCheckDialog;

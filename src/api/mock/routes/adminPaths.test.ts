@@ -79,13 +79,24 @@ describe("admin roadmaps API (F-012)", () => {
       expect((await adminService.path(blank.id)).draft.career).toBeNull();
     });
 
-    it("reads roadmaps stored before F-014 as having no career information", async () => {
+    it("fills in seeded career info for roadmaps stored before F-014 / F-015; a cleared one stays empty", async () => {
       roadmaps.update(
         (p) => p.id === "data-analyst",
         // an old stored roadmap has no `career` key at all
         ({ career: _career, ...rest }) => rest as LearningPath
       );
-      await expect(pathService.detail("data-analyst")).resolves.toMatchObject({ career: null });
+      roadmaps.update(
+        (p) => p.id === "ai-engineer",
+        // stored before F-015: career without interview questions
+        (p) => ({ ...p, career: p.career && ({ ...p.career, interview: undefined } as unknown as typeof p.career) })
+      );
+      roadmaps.update(
+        (p) => p.id === "product-designer",
+        (p) => ({ ...p, career: null })
+      );
+      await expect(pathService.detail("data-analyst")).resolves.toMatchObject({ career: { demand: "growing" } });
+      expect((await pathService.detail("ai-engineer")).career?.interview.length).toBeGreaterThan(0);
+      await expect(pathService.detail("product-designer")).resolves.toMatchObject({ career: null });
     });
 
     it("saves an untitled draft but won't publish it", async () => {

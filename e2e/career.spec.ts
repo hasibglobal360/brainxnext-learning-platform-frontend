@@ -44,7 +44,10 @@ test("take the quiz from /paths, open the best match and read about the career",
 /** F-015 — a student follows their quiz result: goal, skill check, weekly plan, dashboard, interview practice. */
 test("make a roadmap the goal, skip what you know, and follow the weekly plan", async ({ page }) => {
   await login(page);
-  await page.goto(`/paths/find?a=1.1.0.0.0.0.1.1`);
+  // finishing the quiz here (not just opening a result link) saves its pace
+  await page.goto("/paths/find");
+  await page.getByRole("button", { name: /Start the quiz/ }).click();
+  for (const label of BUILDER) await page.getByRole("button", { name: label }).click();
   await page
     .getByRole("article")
     .first()

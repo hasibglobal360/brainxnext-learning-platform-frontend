@@ -110,8 +110,17 @@ describe("<AdminRoadmapEditor /> (F-012)", () => {
     await user.click(screen.getByRole("radio", { name: "Growing" }));
     await user.click(screen.getByRole("button", { name: "Freelance" }));
 
+    // the seeded sample figures are replaced; without a source they can't be saved
+    expect(screen.getByLabelText("Fresher salary: from")).toHaveValue("25000");
+    await user.clear(screen.getByLabelText("Fresher salary: from"));
     await user.type(screen.getByLabelText("Fresher salary: from"), "30,000");
+    await user.clear(screen.getByLabelText("Fresher salary: to"));
     await user.type(screen.getByLabelText("Fresher salary: to"), "45000");
+    for (const level of ["Mid level", "Senior"]) {
+      await user.clear(screen.getByLabelText(`${level} salary: from`));
+      await user.clear(screen.getByLabelText(`${level} salary: to`));
+    }
+    await user.clear(screen.getByLabelText("Where the salary figures come from"));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("Add where the salary figures come from")).toBeInTheDocument();
 
@@ -141,6 +150,12 @@ describe("<AdminRoadmapEditor /> (F-012)", () => {
     expect(screen.getByText("Add at least one key point")).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Question 7"), "Why do analysts use SQL?");
+    // a key point that is too long is named, not silently refused
+    const points7 = screen.getByLabelText(/Key points of a good answer/, { selector: "#interview-p-6" });
+    fireEvent.change(points7, { target: { value: "x".repeat(170) } });
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Keep each point under 160 characters")).toBeInTheDocument();
+    fireEvent.change(points7, { target: { value: "" } });
     await user.type(
       screen.getByLabelText(/Key points of a good answer/, { selector: "#interview-p-6" }),
       "Data lives in databases{Enter}{Enter}It scales"

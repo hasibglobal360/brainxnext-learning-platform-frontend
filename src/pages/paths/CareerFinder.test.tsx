@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { roadmaps } from "@/api/mock/db/paths";
+import { useCareerStore } from "@/stores/careerStore";
 import { renderWithProviders } from "@/test/render";
 import CareerFinder from "./CareerFinder";
 
@@ -53,6 +54,23 @@ describe("<CareerFinder /> (F-014)", () => {
     expect(within(first as HTMLElement).getByRole("heading", { name: "Product Designer" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Retake the quiz/ }));
     expect(screen.getByText("Question 1 of 8")).toBeInTheDocument();
+  });
+
+  it("remembers a quiz finished here, but opening a result link changes nothing (F-015)", async () => {
+    useCareerStore.getState().saveQuiz([0, 0, 0, 0, 0, 0, 0, 0], 4);
+    useCareerStore.getState().setHours(15);
+    const user = open("/paths/find?a=2.2.1.1.1.3.0");
+    expect(await screen.findByText("Question 8 of 8")).toBeInTheDocument();
+    expect(useCareerStore.getState()).toMatchObject({ hours: 15, answers: [0, 0, 0, 0, 0, 0, 0, 0] });
+    await user.click(screen.getByRole("button", { name: "6–10 hours" }));
+    expect(useCareerStore.getState()).toMatchObject({ hours: 8, answers: [2, 2, 1, 1, 1, 3, 0, 1] });
+  });
+
+  it("does not touch the saved pace when a finished result is opened", async () => {
+    useCareerStore.getState().setHours(15);
+    open("/paths/find?a=2.2.1.1.1.3.0.0");
+    await screen.findAllByRole("article");
+    expect(useCareerStore.getState().hours).toBe(15);
   });
 
   it("starts over when the link's answers are broken", async () => {

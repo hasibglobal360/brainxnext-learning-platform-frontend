@@ -150,8 +150,9 @@ describe("career information (F-014)", () => {
     expect(within(card).getByText("High demand")).toBeInTheDocument();
     expect(within(card).getByText("Office · Remote · Freelance")).toBeInTheDocument();
     expect(within(card).getByText("8 – 12 months")).toBeInTheDocument();
-    // the seeds have no salary figures
-    expect(within(card).queryByText("Typical monthly salary")).not.toBeInTheDocument();
+    // the seeds carry sample salaries, labelled as such
+    expect(within(card).getByText("৳25,000 – ৳40,000")).toBeInTheDocument();
+    expect(within(card).getByText("Source: Sample figures for the demo, not real market data")).toBeInTheDocument();
   });
 
   it("shows salary ranges with their source, and hides the card when there is nothing to show", async () => {

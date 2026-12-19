@@ -33,3 +33,4 @@
 | 2026-12-19 | `npm run typecheck && npm run lint && npm run format:check && npm test` | clean; 66 files, 380 tests passed |
 | 2026-12-19 | `npm run test:e2e` | 220 passed, 4 skipped (existing mobile skips). One retry on the existing `/paths` guest smoke test; it then passed 6 of 6 on its own. |
 | 2026-12-19 | `npm run build` | ok; `PathPlan` 5.1 kB and `InterviewPractice` 5.1 kB chunks |
+| 2026-12-19 | after the review fixes: all checks, `npm test`, `npx playwright test --retries=0` | clean; 383 unit tests; 222 e2e passed, 4 skipped, no retries |
