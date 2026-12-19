@@ -42,3 +42,4 @@ docs/features/F-011-voucher-coupon/
 | [F-011](F-011-student-id-card/feature.md) | Student ID card: profile photo, card with PNG / print, public verification | Done — 2026-12-07 |
 | [F-012](F-012-roadmap-skill-tree/feature.md) | Roadmap skill tree (zoom/pan, node states, drawer, sub-topics) and admin roadmap editor | Done — 2026-12-07 |
 | [F-013](F-013-video-upload/feature.md) | Admin "Upload video" button: direct upload to Mux, reference saved in the video field | Done — 2026-12-08 |
+| [F-014](F-014-career-compass/feature.md) | Career Compass: roadmap-finder quiz, career info on roadmaps, admin career fields | Done (phase 1) — 2026-12-19 |

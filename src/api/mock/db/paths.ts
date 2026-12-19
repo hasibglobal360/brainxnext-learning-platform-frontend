@@ -2,7 +2,7 @@ import { lessonIdsOf } from "./curricula";
 import { createCollection } from "./store";
 import type { RoadmapDraftValues } from "@/schemas/roadmap";
 import type { AdminPathDetail, AdminPathRow } from "@/types/admin";
-import type { LearningPath, RoadmapEdge, RoadmapNode, RoadmapStatus, RoadmapSubtopic } from "@/types/path";
+import type { CareerProfile, LearningPath, RoadmapEdge, RoadmapNode, RoadmapStatus, RoadmapSubtopic } from "@/types/path";
 
 const g = (a: string, b: string) => `linear-gradient(135deg,${a},${b})`;
 
@@ -58,7 +58,7 @@ const graph = (pathId: string, rows: Seed[], subs: SubSeed[] = []): { nodes: Roa
 const SEEDED_AT = "2026-11-26T09:00:00.000Z";
 
 /** Career roadmaps (F-008), as prerequisite graphs since F-012. All seeded roadmaps are published. */
-export const SEED_PATHS = (): LearningPath[] => [
+const seedRoadmaps = (): Omit<LearningPath, "career">[] => [
   {
     id: "backend-developer",
     title: "Backend Developer",
@@ -265,6 +265,55 @@ export const SEED_PATHS = (): LearningPath[] => [
   },
 ];
 
+/**
+ * Career information of the seeded roadmaps (F-014). Demand and months to job-ready are editorial
+ * estimates to be confirmed; salary is left empty until real figures and their source are provided.
+ */
+const SEED_CAREERS: Record<string, CareerProfile> = {
+  "backend-developer": {
+    dayToDay:
+      "You build the part of an app that users don't see: APIs, business logic and databases. A typical day mixes writing and reviewing code, fixing bugs, and agreeing with frontend developers on what the API returns.",
+    demand: "high",
+    workModes: ["office", "remote", "freelance"],
+    jobReadyMonths: { min: 8, max: 12 },
+    salary: { fresher: null, mid: null, senior: null },
+    salarySource: "",
+    traits: ["logic", "build"],
+  },
+  "data-analyst": {
+    dayToDay:
+      "You turn raw data into answers. You clean tables, write SQL, build charts and dashboards, and explain what the numbers mean to the people who make decisions.",
+    demand: "growing",
+    workModes: ["office", "remote"],
+    jobReadyMonths: { min: 6, max: 9 },
+    salary: { fresher: null, mid: null, senior: null },
+    salarySource: "",
+    traits: ["data", "people"],
+  },
+  "ai-engineer": {
+    dayToDay:
+      "You build products that use machine learning and language models: preparing data, choosing and evaluating models, writing prompts and wiring models into real applications. Much of the work is experimenting and measuring.",
+    demand: "growing",
+    workModes: ["office", "remote"],
+    jobReadyMonths: { min: 10, max: 15 },
+    salary: { fresher: null, mid: null, senior: null },
+    salarySource: "",
+    traits: ["research", "data", "build"],
+  },
+  "product-designer": {
+    dayToDay:
+      "You decide how a product looks and works. You talk to users, sketch flows, design screens, keep a design system consistent and work closely with developers to ship it.",
+    demand: "steady",
+    workModes: ["office", "remote", "freelance"],
+    jobReadyMonths: { min: 6, max: 10 },
+    salary: { fresher: null, mid: null, senior: null },
+    salarySource: "",
+    traits: ["visual", "people"],
+  },
+};
+
+export const SEED_PATHS = (): LearningPath[] => seedRoadmaps().map((p) => ({ ...p, career: SEED_CAREERS[p.id] ?? null }));
+
 export const roadmaps = createCollection<LearningPath>("bxn-mock-paths", SEED_PATHS);
 
 /** A node as older versions stored it: no `subtopics`, or sub-topics as their own nodes (`kind: "subtopic"`). */
@@ -280,6 +329,8 @@ const normalize = (p: LearningPath): LearningPath => {
   const folded = stored.filter((n) => n.kind === "subtopic" && n.parentId).sort((a, b) => a.y - b.y || a.x - b.x);
   return {
     ...p,
+    // stored before F-014
+    career: (p as Partial<LearningPath>).career ?? null,
     nodes: stored
       .filter((n) => n.kind !== "subtopic")
       .map(({ kind: _kind, parentId: _parentId, subtopics, ...n }) => ({
@@ -346,6 +397,7 @@ export const draftOf = (p: LearningPath): RoadmapDraftValues => ({
   grad: p.grad,
   level: p.level,
   outcomes: p.outcomes,
+  career: p.career,
   nodes: p.nodes,
   edges: p.edges,
 });
@@ -372,11 +424,14 @@ const slugify = (s: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 48) || "roadmap";
 
-/** A new roadmap; its id is the slug of its title (made unique). */
+/** Ids that are routes of their own under /paths (F-014: /paths/find). */
+const RESERVED_IDS = new Set(["find"]);
+
+/** A new roadmap; its id is the slug of its title (made unique, never a reserved one). */
 export const createPath = (draft: RoadmapDraftValues, status: RoadmapStatus): LearningPath => {
   const base = slugify(draft.title);
   let id = base;
-  for (let i = 2; findPath(id); i++) id = `${base}-${i}`;
+  for (let i = 2; findPath(id) || RESERVED_IDS.has(id); i++) id = `${base}-${i}`;
   const path: LearningPath = { id, ...draft, status, updatedAt: new Date().toISOString() };
   roadmaps.add(path);
   return path;

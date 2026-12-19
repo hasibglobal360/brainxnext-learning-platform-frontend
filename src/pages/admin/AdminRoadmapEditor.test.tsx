@@ -96,4 +96,35 @@ describe("<AdminRoadmapEditor /> (F-012)", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByText("8 topics · 9 links")).toBeInTheDocument();
   }, 20_000);
+
+  it("edits the career information; salary figures need their source (F-014)", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AdminRoadmapEditor />, { route: "/admin/roadmaps/backend-developer/edit", path: "/admin/roadmaps/:pathId/edit" });
+    expect(await screen.findByLabelText("What the work is like day to day")).toHaveDisplayValue(/APIs/);
+    expect(screen.getByRole("radio", { name: "High" })).toBeChecked();
+    expect(screen.getByRole("button", { name: /^Logic/ })).toHaveAttribute("aria-pressed", "true");
+
+    // a third trait fills the limit; the rest can't be picked
+    await user.click(screen.getByRole("button", { name: /^Data/ }));
+    expect(screen.getByRole("button", { name: /^Visual/ })).toBeDisabled();
+    await user.click(screen.getByRole("radio", { name: "Growing" }));
+    await user.click(screen.getByRole("button", { name: "Freelance" }));
+
+    await user.type(screen.getByLabelText("Fresher salary: from"), "30,000");
+    await user.type(screen.getByLabelText("Fresher salary: to"), "45000");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Add where the salary figures come from")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Where the salary figures come from"), "Team survey 2026");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect
+      .poll(async () => (await adminService.path("backend-developer")).draft.career)
+      .toMatchObject({
+        demand: "growing",
+        workModes: ["office", "remote"],
+        traits: ["logic", "build", "data"],
+        salary: { fresher: { min: 30000, max: 45000 }, mid: null, senior: null },
+        salarySource: "Team survey 2026",
+      });
+  }, 20_000);
 });
